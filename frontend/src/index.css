@@ -1,0 +1,34 @@
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/figtree";
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-ink: #151a26;
+  --color-ink-soft: #4b5468;
+  --color-page: #e9ecf3;
+  --color-stock: #ffffff;
+  --color-line: #cfd5e2;
+  --color-brand: #3a3de6;
+  --color-brand-deep: #2b2eb8;
+  --color-amber: #f0a500;
+  --color-danger: #d93a45;
+  --color-ok: #17825d;
+}
+
+html { background: var(--color-page); color: var(--color-ink); }
+body { font-family: var(--font-sans); min-height: 100vh; }
+h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.015em; }
+
+:focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; border-radius: 6px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .modal-enter { animation: modal-in 160ms ease-out; }
+  @keyframes modal-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+}
+.skeleton { background: linear-gradient(90deg, #dde1ec 25%, #eceff6 50%, #dde1ec 75%); background-size: 200% 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton { animation: shimmer 1.4s infinite linear; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+}

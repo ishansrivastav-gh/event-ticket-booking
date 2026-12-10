@@ -1,5 +1,7 @@
 """FastAPI application factory."""
-from fastapi import FastAPI
+from fastapi import APIRouter, FastAPI
+
+from app.api import auth
 
 from app.core.errors import register_error_handlers
 
@@ -12,6 +14,10 @@ def create_app() -> FastAPI:
     )
 
     register_error_handlers(app)
+
+    api = APIRouter(prefix="/api")
+    api.include_router(auth.router)
+    app.include_router(api)
 
     @app.get("/health", tags=["meta"])
     def health() -> dict:

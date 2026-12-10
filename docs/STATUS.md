@@ -1,5 +1,5 @@
 # Status
 - [x] Repo scaffold, API contract
-- [ ] Backend: health, auth, events, search, add-seats, booking, cancel, seed
-- [ ] Frontend
-- [ ] CI, README, screenshots
+- [x] Backend: health, error format, auth, events CRUD, search, add-seats, booking, cancel, hardening, seed, Alembic (101 tests, 98% coverage)
+- [ ] Frontend (React + Vite + TS + Tailwind)
+- [ ] CI, README, screenshots, final bundle

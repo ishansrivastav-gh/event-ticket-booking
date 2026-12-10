@@ -9,6 +9,7 @@ export interface EventFilters {
   min_price?: string;
   max_price?: string;
   sort?: string;
+  include_past?: boolean;
   page?: number;
   limit?: number;
 }

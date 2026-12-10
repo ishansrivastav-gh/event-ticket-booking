@@ -57,3 +57,86 @@ def client():
 
     app.dependency_overrides[get_db] = _override_get_db
     return TestClient(app)
+
+
+# ---------------------------------------------------------------- factories
+from datetime import datetime, timedelta, timezone  # noqa: E402
+from decimal import Decimal  # noqa: E402
+
+from app.core.security import create_access_token, hash_password  # noqa: E402
+from app.models import Event, User  # noqa: E402
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+@pytest.fixture
+def make_user(db):
+    counter = {"n": 0}
+
+    def _make(role: str = "user", email: str | None = None, name: str = "Test User") -> User:
+        counter["n"] += 1
+        user = User(
+            name=name,
+            email=email or f"user{counter['n']}@example.com",
+            password_hash=hash_password("password123"),
+            role=role,
+        )
+        db.add(user)
+        db.commit()
+        return user
+
+    return _make
+
+
+@pytest.fixture
+def auth_headers():
+    def _headers(user: User) -> dict:
+        return {"Authorization": f"Bearer {create_access_token(user.id, user.role)}"}
+
+    return _headers
+
+
+@pytest.fixture
+def admin(make_user):
+    return make_user(role="admin", email="admin@example.com", name="Admin")
+
+
+@pytest.fixture
+def member(make_user):
+    return make_user(role="user", email="member@example.com", name="Member")
+
+
+@pytest.fixture
+def admin_headers(admin, auth_headers):
+    return auth_headers(admin)
+
+
+@pytest.fixture
+def member_headers(member, auth_headers):
+    return auth_headers(member)
+
+
+@pytest.fixture
+def make_event(db):
+    counter = {"n": 0}
+
+    def _make(**overrides) -> Event:
+        counter["n"] += 1
+        fields = dict(
+            event_code=f"EVT-{counter['n']:03d}",
+            name=f"Event {counter['n']}",
+            venue="Main Hall",
+            category="concert",
+            starts_at=utcnow() + timedelta(days=7),
+            ticket_price=Decimal("50.00"),
+            seats_available=100,
+        )
+        fields.update(overrides)
+        event = Event(**fields)
+        db.add(event)
+        db.commit()
+        return event
+
+    return _make

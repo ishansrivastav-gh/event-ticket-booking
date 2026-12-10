@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.errors import AppError
 from app.models import Event
-from app.repositories.event_repository import EventRepository
+from app.repositories.event_repository import EventFilters, EventRepository
 from app.schemas.event import EventCreate, EventUpdate
 
 
@@ -61,3 +61,10 @@ class EventService:
 
     def list_upcoming(self, page: int, limit: int, sort: str) -> tuple[list[Event], int]:
         return self.events.list_upcoming(datetime.now(timezone.utc), page, limit, sort)
+
+    def search(self, filters: EventFilters, page: int, limit: int, sort: str) -> tuple[list[Event], int]:
+        if filters.min_price is not None and filters.max_price is not None and filters.min_price > filters.max_price:
+            raise AppError(422, "VALIDATION_ERROR", "min_price cannot be greater than max_price")
+        if filters.date_from and filters.date_to and filters.date_from > filters.date_to:
+            raise AppError(422, "VALIDATION_ERROR", "date_from cannot be after date_to")
+        return self.events.search(filters, datetime.now(timezone.utc), page, limit, sort)

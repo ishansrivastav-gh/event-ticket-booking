@@ -1,5 +1,7 @@
 """Database access for events (no business rules here)."""
+from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
@@ -12,6 +14,20 @@ _SORTS = {
     "price": (Event.ticket_price.asc(), Event.id.asc()),
     "-price": (Event.ticket_price.desc(), Event.id.asc()),
 }
+
+
+@dataclass
+class EventFilters:
+    """Optional search criteria; unset fields are ignored."""
+
+    name: str | None = None
+    venue: str | None = None
+    category: str | None = None
+    date_from: datetime | None = None
+    date_to: datetime | None = None
+    min_price: Decimal | None = None
+    max_price: Decimal | None = None
+    include_past: bool = False
 
 
 class EventRepository:
@@ -60,3 +76,33 @@ class EventRepository:
         if event is not None:
             self.db.refresh(event)
         return event
+
+    def search(
+        self, filters: EventFilters, now: datetime, page: int, limit: int, sort: str
+    ) -> tuple[list[Event], int]:
+        conditions = []
+        if not filters.include_past:
+            conditions.append(Event.starts_at > now)
+        if filters.name:
+            conditions.append(Event.name.icontains(filters.name, autoescape=True))
+        if filters.venue:
+            conditions.append(Event.venue.icontains(filters.venue, autoescape=True))
+        if filters.category:
+            conditions.append(Event.category == filters.category)
+        if filters.date_from:
+            conditions.append(Event.starts_at >= filters.date_from)
+        if filters.date_to:
+            conditions.append(Event.starts_at <= filters.date_to)
+        if filters.min_price is not None:
+            conditions.append(Event.ticket_price >= filters.min_price)
+        if filters.max_price is not None:
+            conditions.append(Event.ticket_price <= filters.max_price)
+        total = self.db.scalar(select(func.count()).select_from(Event).where(*conditions)) or 0
+        rows = self.db.scalars(
+            select(Event)
+            .where(*conditions)
+            .order_by(*_SORTS[sort])
+            .offset((page - 1) * limit)
+            .limit(limit)
+        ).all()
+        return list(rows), total

@@ -1,0 +1,63 @@
+"""Event business rules: unique codes, admin-managed lifecycle, seat top-ups."""
+from datetime import datetime, timezone
+
+from sqlalchemy.exc import IntegrityError
+
+from app.core.errors import AppError
+from app.models import Event
+from app.repositories.event_repository import EventRepository
+from app.schemas.event import EventCreate, EventUpdate
+
+
+def _not_found() -> AppError:
+    return AppError(404, "NOT_FOUND", "Event not found")
+
+
+def _code_taken() -> AppError:
+    return AppError(409, "EVENT_CODE_EXISTS", "An event with this event code already exists")
+
+
+class EventService:
+    def __init__(self, events: EventRepository):
+        self.events = events
+
+    def create(self, data: EventCreate) -> Event:
+        if self.events.get_by_code(data.event_code):
+            raise _code_taken()
+        try:
+            return self.events.add(Event(**data.model_dump()))
+        except IntegrityError:  # lost a race with a concurrent insert
+            self.events.db.rollback()
+            raise _code_taken()
+
+    def get(self, event_id: int) -> Event:
+        event = self.events.get(event_id)
+        if event is None:
+            raise _not_found()
+        return event
+
+    def update(self, event_id: int, data: EventUpdate) -> Event:
+        event = self.get(event_id)
+        changes = data.model_dump(exclude_unset=True)
+        new_code = changes.get("event_code")
+        if new_code:
+            clash = self.events.get_by_code(new_code)
+            if clash and clash.id != event.id:
+                raise _code_taken()
+        for field, value in changes.items():
+            setattr(event, field, value)
+        try:
+            return self.events.save(event)
+        except IntegrityError:
+            self.events.db.rollback()
+            raise _code_taken()
+
+    def delete(self, event_id: int) -> None:
+        self.events.delete(self.get(event_id))
+
+    def add_seats(self, event_id: int, seats: int) -> Event:
+        self.get(event_id)
+        return self.events.add_seats(event_id, seats)
+
+    def list_upcoming(self, page: int, limit: int, sort: str) -> tuple[list[Event], int]:
+        return self.events.list_upcoming(datetime.now(timezone.utc), page, limit, sort)

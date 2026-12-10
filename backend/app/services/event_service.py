@@ -53,7 +53,10 @@ class EventService:
             raise _code_taken()
 
     def delete(self, event_id: int) -> None:
-        self.events.delete(self.get(event_id))
+        event = self.get(event_id)
+        if self.events.has_confirmed_bookings(event.id):
+            raise AppError(409, "EVENT_HAS_BOOKINGS", "Cannot delete an event that has confirmed bookings")
+        self.events.delete(event)
 
     def add_seats(self, event_id: int, seats: int) -> Event:
         self.get(event_id)

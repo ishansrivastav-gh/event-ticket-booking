@@ -6,7 +6,7 @@ from decimal import Decimal
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from app.models import Event
+from app.models import Booking, Event
 
 _SORTS = {
     "date": (Event.starts_at.asc(), Event.id.asc()),
@@ -94,3 +94,42 @@ class EventRepository:
             .limit(limit)
         ).all()
         return list(rows), total
+
+    def reserve_seats(self, event_id: int, seats: int, now: datetime) -> Decimal | None:
+        """Atomically take `seats` from an event that has not started yet.
+
+        A single guarded UPDATE means two concurrent buyers can never both take the
+        last seats: the database serialises them on the row and the loser matches
+        zero rows. Returns the ticket price at that instant, or None if the
+        reservation was impossible. Does NOT commit (the caller owns the transaction).
+        """
+        row = self.db.execute(
+            update(Event)
+            .where(Event.id == event_id, Event.seats_available >= seats, Event.starts_at > now)
+            .values(seats_available=Event.seats_available - seats)
+            .returning(Event.ticket_price)
+        ).first()
+        return row[0] if row else None
+
+    def release_seats(self, event_id: int, seats: int) -> None:
+        """Give seats back (used by cancellation). Does NOT commit."""
+        self.db.execute(
+            update(Event).where(Event.id == event_id).values(seats_available=Event.seats_available + seats)
+        )
+
+    def get_fresh(self, event_id: int) -> Event | None:
+        """Load an event bypassing any stale copy held by the session."""
+        event = self.db.get(Event, event_id)
+        if event is not None:
+            self.db.refresh(event)
+        return event
+
+    def has_confirmed_bookings(self, event_id: int) -> bool:
+        return (
+            self.db.scalar(
+                select(func.count())
+                .select_from(Booking)
+                .where(Booking.event_id == event_id, Booking.status == "confirmed")
+            )
+            or 0
+        ) > 0

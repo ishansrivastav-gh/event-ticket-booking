@@ -54,18 +54,6 @@ class EventRepository:
         self.db.delete(event)
         self.db.commit()
 
-    def list_upcoming(self, now: datetime, page: int, limit: int, sort: str) -> tuple[list[Event], int]:
-        condition = Event.starts_at > now
-        total = self.db.scalar(select(func.count()).select_from(Event).where(condition)) or 0
-        rows = self.db.scalars(
-            select(Event)
-            .where(condition)
-            .order_by(*_SORTS[sort])
-            .offset((page - 1) * limit)
-            .limit(limit)
-        ).all()
-        return list(rows), total
-
     def add_seats(self, event_id: int, seats: int) -> Event | None:
         """Atomic increment performed in SQL (safe under concurrent bookings)."""
         self.db.execute(

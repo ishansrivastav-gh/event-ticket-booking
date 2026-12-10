@@ -60,7 +60,8 @@ class EventService:
         return self.events.add_seats(event_id, seats)
 
     def list_upcoming(self, page: int, limit: int, sort: str) -> tuple[list[Event], int]:
-        return self.events.list_upcoming(datetime.now(timezone.utc), page, limit, sort)
+        # Listing is just an unfiltered search over upcoming events.
+        return self.search(EventFilters(), page, limit, sort)
 
     def search(self, filters: EventFilters, page: int, limit: int, sort: str) -> tuple[list[Event], int]:
         if filters.min_price is not None and filters.max_price is not None and filters.min_price > filters.max_price:

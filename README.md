@@ -1,5 +1,7 @@
 # Boxoffice: Event Ticket Booking System
 
+[![CI](https://github.com/ishansrivastav-gh/event-ticket-booking/actions/workflows/ci.yml/badge.svg)](https://github.com/ishansrivastav-gh/event-ticket-booking/actions/workflows/ci.yml)
+
 A full-stack event ticketing app built test-first. Browse upcoming events, search and filter, book tickets, and cancel bookings. Admins manage events and seats.
 
 - **Backend:** FastAPI, SQLAlchemy, Alembic, PostgreSQL, JWT (PyJWT) + bcrypt
@@ -41,6 +43,8 @@ React SPA ──HTTP/JSON──> FastAPI routers ──> services (business rule
 ### Option A: Docker (one command)
 
 ```bash
+git clone https://github.com/ishansrivastav-gh/event-ticket-booking.git
+cd event-ticket-booking
 docker compose up --build
 docker compose exec backend python -m scripts.seed
 ```
@@ -52,6 +56,9 @@ App: http://localhost:5173 · API: http://localhost:8000 · Swagger: http://loca
 Requirements: Python 3.12, Node 22, PostgreSQL 16.
 
 ```bash
+git clone https://github.com/ishansrivastav-gh/event-ticket-booking.git
+cd event-ticket-booking
+
 # database
 createdb ticketing && createdb ticketing_test      # or use docker: docker compose up db
 
@@ -106,11 +113,25 @@ Each feature was built red → green → refactor, with the failing test committ
 - Generated boilerplate: models, repositories, Pydantic schemas, React components and Tailwind styling, Docker and CI config.
 - Used it to review edge cases (concurrent booking, double cancel, LIKE wildcards in search, bool-as-int in ticket validation).
 
-**What the AI got wrong or needed correcting:** *(fill this in honestly after your own review: for example, anything you had to fix, change or disagree with.)*
+**What the AI got wrong or needed correcting:**
+- **Tests that "failed" for the wrong reason.** In the first events RED commit, 4 of the 27 tests passed before any code existed (for example "unknown event returns 404"), because a missing route already returns 404. The failing count was real, but those 4 tests proved nothing yet, so I treated the red step as "mostly red" rather than fully red.
+- **A rate-limiting library that didn't fit.** The AI first listed `slowapi` in the requirements. A global limiter would have kept its counters across tests and broken unrelated login tests, so it was replaced with a small per-app limiter and the dependency was removed.
+- **Lost work from a tool slip.** One command ended with `pkill`, which also killed the shell, so a commit in the same command never ran. The AI noticed the missing commit afterwards and redid it.
+- **A misleading coverage number.** Backend coverage briefly read 61% instead of 98%. The cause was not the code: the PostgreSQL server had stopped in the sandbox, so most tests errored. Restarting the database restored the 98% result. The lesson was to check why a number changed before trusting it.
+- **Frontend tests were thin at first.** The initial UI tests covered logic and components but left the pages untested (about 30% coverage), so page-level tests for the dashboard and My Bookings were added afterwards. Admin, Auth and Navbar pages are still untested.
+- **Things the AI could not verify.** It had no browser, so the UI was never viewed or screenshotted by the AI, and the Docker images and GitHub Actions workflow were written but not run. I verify these myself (screenshots, `docker compose up`, a CI run on GitHub).
+- **Spec gaps it decided on its own.** The brief doesn't say what happens when an admin deletes an event that has bookings, whether list endpoints return an array or a paged object, or whether admins can cancel others' bookings. The AI chose (409 `EVENT_HAS_BOOKINGS`, a paged `{items, total, page, limit}` object, and no admin override) and documented these in `docs/API_CONTRACT.md`. They are design decisions I can defend or change.
 
-**Reflection:** *(write this in your own words: how AI changed your workflow, what you verified yourself, what you'd do differently.)*
+**Reflection:**
+AI made a two-day deadline realistic. The biggest gains were boilerplate (models, schemas, repositories, Docker and CI config), writing many edge-case tests quickly, and the frontend styling. The part that most needed human judgement was deciding what the rules should be (how bookings stay safe under concurrent requests, what counts as a valid ticket count, who may cancel) and then checking that the tests really prove those rules. Working test-first helped here, because a failing test written before the code gave me a concrete way to check each piece of AI-written code instead of trusting it by appearance.
+
+What I would do differently: write the concurrency tests earlier, run the Docker and CI setup as soon as it is written rather than at the end, and add tests for the admin and auth pages. I also learned to read the AI's summaries sceptically: its tests pass, but passing tests only cover what someone thought to test, so I read the booking and cancellation logic myself before submitting.
 
 Every AI-assisted commit carries a `Co-authored-by:` trailer.
+
+## Author
+
+Ishan Srivastav · [GitHub](https://github.com/ishansrivastav-gh) · [LinkedIn](https://linkedin.com/in/ishan-srivastav-b58741274)
 
 ## Project layout
 

@@ -123,30 +123,32 @@ Each feature was built red â†’ green â†’ refactor, with the failing te
 
 ## My AI Usage
 
-**Tool used:** Claude (Anthropic), in a single long conversation that is exported under `prompts/`.
+**Tool:** Claude (Anthropic), used for the whole project. The full conversation is in `prompts/`.
 
-**How I used it:**
-- Planned the scope and the day-by-day schedule, and agreed the API contract before any code.
-- Generated the backend and frontend test-first: I had it write the failing tests, run them, and commit them before writing the implementation, then refactor.
-- Generated boilerplate: models, repositories, Pydantic schemas, React components and Tailwind styling, Docker and CI config.
-- Used it to review edge cases (concurrent booking, double cancel, LIKE wildcards in search, bool-as-int in ticket validation).
+I first planned to split the work across three AI tools (Claude, Gemini and Antigravity) so a daily limit wouldn't stop me. I dropped that idea and used only Claude, because three tools working on one repo risked mismatched code and a messy git history, and the deadline was short.
 
-**What the AI got wrong or needed correcting:**
-- **Tests that "failed" for the wrong reason.** In the first events RED commit, 4 of the 27 tests passed before any code existed (for example "unknown event returns 404"), because a missing route already returns 404. The failing count was real, but those 4 tests proved nothing yet, so I treated the red step as "mostly red" rather than fully red.
-- **A rate-limiting library that didn't fit.** The AI first listed `slowapi` in the requirements. A global limiter would have kept its counters across tests and broken unrelated login tests, so it was replaced with a small per-app limiter and the dependency was removed.
-- **Lost work from a tool slip.** One command ended with `pkill`, which also killed the shell, so a commit in the same command never ran. The AI noticed the missing commit afterwards and redid it.
-- **A misleading coverage number.** Backend coverage briefly read 61% instead of 98%. The cause was not the code: the PostgreSQL server had stopped in the sandbox, so most tests errored. Restarting the database restored the 98% result. The lesson was to check why a number changed before trusting it.
-- **Frontend tests were thin at first.** The initial UI tests covered logic and components but left the pages untested (about 30% coverage), so page-level tests for the dashboard and My Bookings were added afterwards. Admin, Auth and Navbar pages are still untested.
-- **Things the AI could not verify.** It had no browser, so the UI was never viewed or screenshotted by the AI, and the Docker images and GitHub Actions workflow were written but not run. I verify these myself (screenshots, `docker compose up`, a CI run on GitHub).
-- **Spec gaps it decided on its own.** The brief doesn't say what happens when an admin deletes an event that has bookings, whether list endpoints return an array or a paged object, or whether admins can cancel others' bookings. The AI chose (409 `EVENT_HAS_BOOKINGS`, a paged `{items, total, page, limit}` object, and no admin override) and documented these in `docs/API_CONTRACT.md`. They are design decisions I can defend or change.
+**How I used it**
+- **Planning:** I asked it to break the assignment into a must-have checklist, suggest extra features and set a day-by-day schedule. I agreed the API contract (`docs/API_CONTRACT.md`) before any code was written.
+- **Test-first development:** for each feature, Claude wrote the failing tests, ran them to show they failed, and committed them as a separate RED commit. It then wrote the implementation (GREEN) and cleaned it up (REFACTOR). I checked the commit history to confirm that order.
+- **Code and config:** it generated the models, repositories, services, Pydantic schemas, the React components and Tailwind styling, plus the Docker, CI and Alembic setup.
+- **Edge cases:** I used it to think through concurrent bookings, double cancellation, `%` and `_` in search text, and a boolean being accepted as a ticket count.
+- **Running it:** it ran the migration, seed and both test suites in its own environment and I ran the app on my own machine with Docker.
 
-**Reflection:**
-AI made a two-day deadline realistic. The biggest gains were boilerplate (models, schemas, repositories, Docker and CI config), writing many edge-case tests quickly, and the frontend styling. The part that most needed human judgement was deciding what the rules should be (how bookings stay safe under concurrent requests, what counts as a valid ticket count, who may cancel) and then checking that the tests really prove those rules. Working test-first helped here, because a failing test written before the code gave me a concrete way to check each piece of AI-written code instead of trusting it by appearance.
+**Where the AI was wrong, or I had to fix things**
+- **Empty app on first run.** After `docker compose up` my events page was empty. The seed step was manual and easy to miss. I reported it, and the fix was to make the Docker backend seed the demo data on start.
+- **Weak first tests.** In the first events RED commit, 4 of 27 tests already passed with no code (for example "unknown event gives 404"), because a missing route returns 404 anyway. Those tests proved nothing yet.
+- **A library that didn't fit.** It first added `slowapi` for login rate limiting. A global limiter would have kept counts between tests and broken unrelated ones, so it was replaced with a small per-app limiter.
+- **A slip with real cost.** One command used `pkill` and killed the shell, so a commit in the same command never ran. A coverage figure also dropped to 61% because the test database had stopped, not because of the code. In both cases the AI only noticed after the fact.
+- **Things it couldn't check.** It had no browser and no Docker, so it never saw the UI. I ran Docker and took the screenshots myself. **[confirm: add "and the CI run passed on GitHub" once the Actions tab is green]**
+- **Spec gaps it decided on its own.** The brief doesn't say what happens when an admin deletes an event that has bookings, whether lists return an array or a paged object, or whether admins can cancel others' bookings. Claude chose 409 `EVENT_HAS_BOOKINGS`, a paged `{items, total, page, limit}` response, and no admin override. They're documented in `docs/API_CONTRACT.md`.
+- **Gaps in the tests.** The Admin, Auth and Navbar pages have no frontend tests yet, so frontend coverage is about 57%.
 
-What I would do differently: write the concurrency tests earlier, run the Docker and CI setup as soon as it is written rather than at the end, and add tests for the admin and auth pages. I also learned to read the AI's summaries sceptically: its tests pass, but passing tests only cover what someone thought to test, so I read the booking and cancellation logic myself before submitting.
+**Reflection**
+AI saved me the most time on boilerplate, on writing many edge-case tests, and on the frontend styling. What it couldn't do for me was decide what the rules should be and check that the tests really prove them. Writing the failing test first gave me something concrete to check each piece of generated code against, instead of just trusting it. **[confirm: only keep the next sentence if you've done it]** I read the booking and cancellation logic myself, and I can explain why seats are taken with a single guarded SQL `UPDATE` and not a read-then-write.
 
-Every AI-assisted commit carries a `Co-authored-by:` trailer.
+If I did it again, I would write the concurrency tests earlier, run Docker and CI as soon as they were written, and test the admin and auth pages. I also learned that passing tests only cover what someone thought to test, and that the AI's summaries need checking against what actually ran.
 
+Every AI-assisted commit has a `Co-authored-by:` trailer.
 ## Author
 
 Ishan Srivastav Â· [GitHub](https://github.com/ishansrivastav-gh) Â· [LinkedIn](https://linkedin.com/in/ishan-srivastav-b58741274)

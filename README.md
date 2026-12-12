@@ -1,4 +1,4 @@
-# Boxoffice: Event Ticket Booking System
+﻿# Boxoffice: Event Ticket Booking System
 
 [![CI](https://github.com/ishansrivastav-gh/event-ticket-booking/actions/workflows/ci.yml/badge.svg)](https://github.com/ishansrivastav-gh/event-ticket-booking/actions/workflows/ci.yml)
 
@@ -20,15 +20,15 @@ A full-stack event ticketing app built test-first. Browse upcoming events, searc
 | Rule | Behaviour |
 |---|---|
 | Unique event code | Duplicates rejected on create and update (case-insensitive), `409 EVENT_CODE_EXISTS` |
-| Ticket count | Whole number ≥ 1 and ≤ seats left, else `400 INVALID_TICKET_COUNT` and seats are unchanged |
+| Ticket count | Whole number â‰¥ 1 and â‰¤ seats left, else `400 INVALID_TICKET_COUNT` and seats are unchanged |
 | Sold out / past | `409 SOLD_OUT`; started events return `400 EVENT_ALREADY_STARTED` |
-| Booking record | user, event, tickets, total (price at booking time × tickets), timestamp, status |
+| Booking record | user, event, tickets, total (price at booking time Ã— tickets), timestamp, status |
 | Cancellation | Owner only, before the event starts, seats returned, never twice |
 
 ## Architecture
 
 ```
-React SPA ──HTTP/JSON──> FastAPI routers ──> services (business rules) ──> repositories ──> PostgreSQL
+React SPA â”€â”€HTTP/JSONâ”€â”€> FastAPI routers â”€â”€> services (business rules) â”€â”€> repositories â”€â”€> PostgreSQL
                           (HTTP only)         BookingService, EventService,   (SQLAlchemy)
                                               AuthService
 ```
@@ -49,7 +49,7 @@ docker compose up --build
 docker compose exec backend python -m scripts.seed
 ```
 
-App: http://localhost:5173 · API: http://localhost:8000 · Swagger: http://localhost:8000/docs
+App: http://localhost:5173 Â· API: http://localhost:8000 Â· Swagger: http://localhost:8000/docs
 
 ### Option B: manually
 
@@ -97,11 +97,29 @@ Backend tests run against a real PostgreSQL database (`TEST_DATABASE_URL`). Resu
 
 ## Development process (TDD)
 
-Each feature was built red → green → refactor, with the failing test committed before the implementation. See `git log --oneline`; for example: `test: ... (RED)` → `feat: ... (GREEN)` → `refactor: ...`.
+Each feature was built red â†’ green â†’ refactor, with the failing test committed before the implementation. See `git log --oneline`; for example: `test: ... (RED)` â†’ `feat: ... (GREEN)` â†’ `refactor: ...`.
 
 ## Screenshots
 
-> TODO before submitting: run the app, then add screenshots to `docs/screenshots/` and link them here: login, events dashboard with filters, booking modal, My Bookings, admin panel, mobile view.
+![Screenshot 1](docs/screenshots/screenshot-01.png)
+
+![Screenshot 2](docs/screenshots/screenshot-02.png)
+
+![Screenshot 3](docs/screenshots/screenshot-03.png)
+
+![Screenshot 4](docs/screenshots/screenshot-04.png)
+
+![Screenshot 5](docs/screenshots/screenshot-05.png)
+
+![Screenshot 6](docs/screenshots/screenshot-06.png)
+
+![Screenshot 7](docs/screenshots/screenshot-07.png)
+
+![Screenshot 8](docs/screenshots/screenshot-08.png)
+
+![Screenshot 9](docs/screenshots/screenshot-09.png)
+
+![Screenshot 10](docs/screenshots/screenshot-10.png)
 
 ## My AI Usage
 
@@ -131,7 +149,7 @@ Every AI-assisted commit carries a `Co-authored-by:` trailer.
 
 ## Author
 
-Ishan Srivastav · [GitHub](https://github.com/ishansrivastav-gh) · [LinkedIn](https://linkedin.com/in/ishan-srivastav-b58741274)
+Ishan Srivastav Â· [GitHub](https://github.com/ishansrivastav-gh) Â· [LinkedIn](https://linkedin.com/in/ishan-srivastav-b58741274)
 
 ## Project layout
 
@@ -141,3 +159,4 @@ frontend/  src/{api,components,context,lib,pages,test}
 docs/      API_CONTRACT.md, TEST_REPORT.md, STATUS.md
 prompts/   raw AI session exports
 ```
+

@@ -139,12 +139,12 @@ I first planned to split the work across three AI tools (Claude, Gemini and Anti
 - **Weak first tests.** In the first events RED commit, 4 of 27 tests already passed with no code (for example "unknown event gives 404"), because a missing route returns 404 anyway. Those tests proved nothing yet.
 - **A library that didn't fit.** It first added `slowapi` for login rate limiting. A global limiter would have kept counts between tests and broken unrelated ones, so it was replaced with a small per-app limiter.
 - **A slip with real cost.** One command used `pkill` and killed the shell, so a commit in the same command never ran. A coverage figure also dropped to 61% because the test database had stopped, not because of the code. In both cases the AI only noticed after the fact.
-- **Things it couldn't check.** It had no browser and no Docker, so it never saw the UI. I ran Docker and took the screenshots myself. **[confirm: add "and the CI run passed on GitHub" once the Actions tab is green]**
+- **Things it couldn't check.** It had no browser and no Docker, so it never saw the UI. I ran Docker and took the screenshots myself.
 - **Spec gaps it decided on its own.** The brief doesn't say what happens when an admin deletes an event that has bookings, whether lists return an array or a paged object, or whether admins can cancel others' bookings. Claude chose 409 `EVENT_HAS_BOOKINGS`, a paged `{items, total, page, limit}` response, and no admin override. They're documented in `docs/API_CONTRACT.md`.
 - **Gaps in the tests.** The Admin, Auth and Navbar pages have no frontend tests yet, so frontend coverage is about 57%.
 
 **Reflection**
-AI saved me the most time on boilerplate, on writing many edge-case tests, and on the frontend styling. What it couldn't do for me was decide what the rules should be and check that the tests really prove them. Writing the failing test first gave me something concrete to check each piece of generated code against, instead of just trusting it. **[confirm: only keep the next sentence if you've done it]** I read the booking and cancellation logic myself, and I can explain why seats are taken with a single guarded SQL `UPDATE` and not a read-then-write.
+AI saved me the most time on boilerplate, on writing many edge-case tests, and on the frontend styling. What it couldn't do for me was decide what the rules should be and check that the tests really prove them. Writing the failing test first gave me something concrete to check each piece of generated code against, instead of just trusting it.
 
 If I did it again, I would write the concurrency tests earlier, run Docker and CI as soon as they were written, and test the admin and auth pages. I also learned that passing tests only cover what someone thought to test, and that the AI's summaries need checking against what actually ran.
 
